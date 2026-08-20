@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Selene & VIKRAM-II Lunar Architecture</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            overflow: hidden; 
+            background-color: #000; 
+            font-family: 'Chakra Petch', sans-serif; 
+            color: #e0e0e0;
+            user-select: none;
+        }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        .hud-panel {
+            position: absolute;
+            z-index: 10;
+            background: rgba(8, 12, 16, 0.85);
+            border: 1px solid rgba(255, 100, 50, 0.3);
+            border-radius: 4px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(255,100,50,0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            pointer-events: none;
+        }
+        
+        .hud-panel::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 10px; height: 10px;
+            border-top: 2px solid #ff5500; border-left: 2px solid #ff5500;
+        }
+        .hud-panel::after {
+            content: ''; position: absolute; bottom: 0; right: 0; width: 10px; height: 10px;
+            border-bottom: 2px solid #ff5500; border-right: 2px solid #ff5500;
+        }
+
+        #hud-top-left { top: 20px; left: 20px; width: 320px; }
+        #hud-top-right { top: 20px; right: 20px; width: 280px; }
+
+        .hud-main-title {
+            font-size: 16px; font-weight: 700; letter-spacing: 2px;
+            color: #fff; text-transform: uppercase;
+            border-bottom: 2px solid #ff5500;
+            padding-bottom: 8px; margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .panel-title {
+            font-size: 10px; color: #ff8844; letter-spacing: 1.5px;
+            margin-bottom: 10px; border-bottom: 1px solid rgba(255, 136, 68, 0.3);
+            padding-bottom: 4px;
+        }
+
+        .system-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px; font-size: 12px; background: rgba(255,255,255,0.03);
+            padding: 4px 6px; border-radius: 2px;
+        }
+        .sys-name { font-weight: 600; color: #b0c4de; letter-spacing: 0.5px; }
+        .sys-status { font-weight: 700; text-shadow: 0 0 5px currentColor; }
+        
+        .status-optimal { color: #00ff88; }
+        .status-active { color: #00f3ff; }
+        .status-processing { color: #ffb700; }
+        .status-critical { color: #ff3333; animation: pulse 1s infinite; }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .instructions {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            color: rgba(255,255,255,0.7); font-size: 12px; z-index: 10; pointer-events: none;
+            background: rgba(0,0,0,0.8); padding: 8px 20px; border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.1); letter-spacing: 1px;
+        }
+
+        .legend-item { display: flex; align-items: center; margin-bottom: 6px; font-weight: 600; font-size: 11px; color: #ccc;}
+        .color-dot { width: 10px; height: 10px; border-radius: 2px; margin-right: 10px; box-shadow: 0 0 5px currentColor; }
+
+        #labels-container {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none;
+        }
+        .floating-label {
+            position: absolute;
+            background: rgba(5, 10, 15, 0.9);
+            border: 1px solid #444;
+            color: #eee;
+            padding: 5px 10px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.1s linear;
+            border-left: 3px solid currentColor;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .floating-label::after {
+            content: ''; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+            width: 1px; height: 20px; background-color: rgba(255,255,255,0.3);
+        }
+        
+        #label-food-oxy { border-left-color: #ff00ff; color: #ff00ff; }
+        #label-energy { border-left-color: #ffb700; color: #ffb700; }
+        #label-water { border-left-color: #00aaff; color: #00aaff; }
+        #label-radiator { border-left-color: #ff3333; color: #ff3333; }
+        #label-hab { border-left-color: #00ff88; color: #00ff88; }
+        #label-rover { border-left-color: #ff8800; color: #ff8800; }
+        #label-vikram { border-left-color: #ff9933; color: #ff9933; }
+        #label-comm { border-left-color: #00ffcc; color: #00ffcc; } /* Added Comm Label Style */
+        
+        .sub-label { font-size: 8px; color: #888; display: block; margin-top: 2px;}
+
+    </style>
+</head>
+<body>
+
+    <div class="hud-panel" id="hud-top-left">
+        <div class="hud-main-title">SELENE ARCHITECTURE V2.5</div>
+        <div class="panel-title">CRITICAL SYSTEMS TELEMETRY</div>
+        
+        <div class="system-row">
+            <span class="sys-name">HABITAT REGOLITH SHIELD</span>
+            <span class="sys-status status-optimal">3.2m / NOMINAL</span>
+        </div>
+        <div class="system-row">
+            <span class="sys-name">SUITPORT AIRLOCK</span>
+            <span class="sys-status status-optimal">SEALED / 0 DUST</span>
+        </div>
+        <div class="system-row">
+            <span class="sys-name">BIO-MODULE (OPAQUE LED)</span>
+            <span class="sys-status status-active">SYNTHESIS ON</span>
+        </div>
+        <div class="system-row">
+            <span class="sys-name">VIKRAM-II PRECURSOR</span>
+            <span class="sys-status status-optimal">ECLSS NOMINAL</span>
+        </div>
+        <div class="system-row">
+            <span class="sys-name">THERMAL ISRU EXTRACTOR</span>
+            <span class="sys-status status-processing">BAKING VOLATILES</span>
+        </div>
+        <!-- Added Comm Array Telemetry -->
+        <div class="system-row">
+            <span class="sys-name">DEEP SPACE COMM ARRAY</span>
+            <span class="sys-status status-active">TRACKING EARTH</span>
+        </div>
+        <div style="margin: 15px 0; border-bottom: 1px dotted rgba(255, 136, 68, 0.4);"></div>
+        <div class="system-row">
+            <span class="sys-name">ROVER (THERMAL MINER)</span>
+            <span class="sys-status status-processing" id="rover-status" style="color:#ff8800;">EXCAVATING</span>
+        </div>
+    </div>
+
+    <div class="hud-panel" id="hud-top-right">
+        <div class="panel-title" style="font-size:12px; border-bottom:1px solid #555;">PIPELINE TELEMETRY</div>
+        <div class="legend-item"><div class="color-dot" style="background:#00aaff; color:#00aaff;"></div> Processed H2O / O2</div>
+        <div class="legend-item"><div class="color-dot" style="background:#ff00ff; color:#ff00ff;"></div> LED Bio-Nutrients</div>
+        <div class="legend-item"><div class="color-dot" style="background:#ffb700; color:#ffb700;"></div> High-Voltage Power</div>
+        <div class="legend-item"><div class="color-dot" style="background:#ff3333; color:#ff3333;"></div> Waste Heat Transfer</div>
+        <div class="legend-item"><div class="color-dot" style="background:#888888; color:#888888;"></div> Volatile Regolith Slurry</div>
+    </div>
+
+    <div class="instructions">LEFT CLICK: Rotate Camera | RIGHT CLICK: Pan | SCROLL: Zoom</div>
+
+    <div id="labels-container">
+        <div class="floating-label" id="label-hab">HABITAT SHIELD<span class="sub-label">3.2m Regolith Protection</span></div>
+        <div class="floating-label" id="label-food-oxy">OPAQUE BIO-MODULE<span class="sub-label">LED-Driven Hydroponics</span></div>
+        <div class="floating-label" id="label-energy">SOLAR ARRAY<span class="sub-label">Tracking Mounts</span></div>
+        <div class="floating-label" id="label-water">THERMAL ISRU PLANT<span class="sub-label">Volatile Extraction</span></div>
+        <div class="floating-label" id="label-radiator">THERMAL RADIATORS<span class="sub-label">Waste Heat Rejection</span></div>
+        <div class="floating-label" id="label-rover">THERMAL MINER<span class="sub-label">Microwave Baking Array</span></div>
+        <div class="floating-label" id="label-vikram">VIKRAM-II LANDER<span class="sub-label">ISRO Precursor Base</span></div>
+        <!-- Added Comm Array Label -->
+        <div class="floating-label" id="label-comm">COMM ARRAY<span class="sub-label">Earth Uplink Active</span></div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.003); 
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2500);
+        camera.position.set(70, 50, 90);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping; 
+        renderer.toneMappingExposure = 1.0;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05; // Keep slightly above horizon
+        controls.target.set(0, 5, 0);
+
+        const clock = new THREE.Clock();
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.08); // Very harsh, dark shadows
+        scene.add(ambientLight);
+
+        // Main Sun (Stark white/slight yellow)
+        const sunLight = new THREE.DirectionalLight(0xfffaee, 2.5); 
+        sunLight.position.set(150, 60, -80); 
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 4096; 
+        sunLight.shadow.mapSize.height = 4096;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 400;
+        const d = 100;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        // Earth-shine (blueish bounce light from Earth)
+        const earthLight = new THREE.DirectionalLight(0x4488ff, 0.25);
+        earthLight.position.set(-150, 100, -100);
+        scene.add(earthLight);
+
+        // Starfield
+        const starsGeo = new THREE.BufferGeometry();
+        const starsCount = 5000;
+        const starPositions = new Float32Array(starsCount * 3);
+        for(let i = 0; i < starsCount * 3; i++) {
+            starPositions[i] = (Math.random() - 0.5) * 2000;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.8 });
+        const starField = new THREE.Points(starsGeo, starsMat);
+        scene.add(starField);
+
+        const earthGroup = new THREE.Group();
+        earthGroup.position.set(-200, 120, -180); 
+        const earthGeo = new THREE.SphereGeometry(20, 64, 64);
+        const earthMat = new THREE.MeshBasicMaterial({ color: 0x1166ff }); 
+        const earth = new THREE.Mesh(earthGeo, earthMat);
+        earthGroup.add(earth);
+        const atmoGeo = new THREE.SphereGeometry(20.6, 64, 64);
+        const atmoMat = new THREE.MeshBasicMaterial({ color: 0x88bbff, transparent: true, opacity: 0.3 });
+        const atmo = new THREE.Mesh(atmoGeo, atmoMat);
+        earthGroup.add(atmo);
+        scene.add(earthGroup);
+
+        const terrainSize = 500;
+        const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, 256, 256);
+        terrainGeo.rotateX(-Math.PI / 2);
+        
+        const pos = terrainGeo.attributes.position;
+        const craters = [];
+        // Generate random craters
+        for(let i=0; i<80; i++) {
+            craters.push({
+                x: (Math.random() - 0.5) * terrainSize,
+                z: (Math.random() - 0.5) * terrainSize,
+                radius: Math.random() * 15 + 4,
+                depth: Math.random() * 5 + 1
+            });
+        }
+
+        // Specific crater for ISRU Mining
+        const miningCrater = { x: -45, z: 45, radius: 12, depth: 4 };
+        craters.push(miningCrater);
+
+        for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i);
+            const vz = pos.getZ(i);
+            
+            let elevation = Math.sin(vx * 0.02) * Math.cos(vz * 0.02) * 3.0;
+            elevation += Math.sin(vx * 0.08) * Math.cos(vz * 0.08) * 1.0;
+            
+            craters.forEach(c => {
+                const dist = Math.sqrt((vx - c.x)**2 + (vz - c.z)**2);
+                if(dist < c.radius * 1.5) {
+                    if(dist < c.radius) {
+                        const normalizedDist = dist / c.radius;
+                        const bowl = (normalizedDist * normalizedDist - 1) * c.depth;
+                        elevation += bowl;
+                    } else {
+                        const rimDist = dist - c.radius;
+                        const rimWidth = c.radius * 0.5;
+                        const rimHeight = Math.max(0, 1 - (rimDist / rimWidth)) * (c.depth * 0.4);
+                        elevation += rimHeight;
+                    }
+                }
+            });
+
+            // Flatten central engineering pad
+            const distFromCenter = Math.sqrt(vx*vx + vz*vz);
+            if(distFromCenter < 55) {
+                const t = Math.pow(distFromCenter / 55, 4);
+                elevation = elevation * t;
+            }
+            pos.setY(i, elevation);
+        }
+        terrainGeo.computeVertexNormals();
+
+        // Realistic dark gray regolith material
+        const matRegolith = new THREE.MeshStandardMaterial({
+            color: 0x3a3c3f, roughness: 1.0, metalness: 0.0,
+            bumpScale: 0.2
+        });
+        const terrain = new THREE.Mesh(terrainGeo, matRegolith);
+        terrain.receiveShadow = true;
+        scene.add(terrain);
+
+        const matCleanMetal = new THREE.MeshStandardMaterial({ color: 0xaabbcc, metalness: 0.7, roughness: 0.3 });
+        const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.4 });
+        const matSolar = new THREE.MeshStandardMaterial({ color: 0x050a15, metalness: 0.9, roughness: 0.1 });
+        const matThermalRadiator = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.1, roughness: 0.9, emissive: 0x221111 });
+        const matInsulation = new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 0.2, roughness: 0.8 }); 
+        const matGlowRed = new THREE.MeshBasicMaterial({ color: 0xff3300 });
+        const matGlowPurple = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+
+        // Materials specific to Vikram-II
+        const matGoldMLI = new THREE.MeshStandardMaterial({ color: 0xcc9900, roughness: 0.4, metalness: 0.8, bumpScale: 0.05 });
+        const matBioGlow = new THREE.MeshStandardMaterial({ color: 0xcc00ff, emissive: 0x8800ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.9 });
+        const matSolarVikram = new THREE.MeshStandardMaterial({ color: 0x0a1122, roughness: 0.2, metalness: 0.9 });
+
+        const baseGroup = new THREE.Group();
+        const labelTargets = {};
+        
+        const posHab = new THREE.Vector3(0, 0.4, 0);
+        const posFood = new THREE.Vector3(25, 0.4, 15);
+        const posWater = new THREE.Vector3(-25, 0.4, -15);
+        const posEnergy = new THREE.Vector3(-15, 0.4, 35);
+        const posRadiators = new THREE.Vector3(-10, 0.4, -30);
+        const posVikram = new THREE.Vector3(35, 0, -25); 
+        const posComm = new THREE.Vector3(0, 0.4, -40); // New Comm Tower Position
+
+        const mainFoundationGroup = new THREE.Group();
+        
+        // Primary Octagonal Pad
+        const padRadius = 42;
+        const mainPadGeo = new THREE.CylinderGeometry(padRadius, padRadius + 1, 0.4, 8);
+        const matMainPad = new THREE.MeshStandardMaterial({ 
+            color: 0x25282c, roughness: 0.9, metalness: 0.3 
+        });
+        const mainPad = new THREE.Mesh(mainPadGeo, matMainPad);
+        mainPad.position.y = 0.2;
+        mainPad.rotation.y = Math.PI / 8; 
+        mainPad.receiveShadow = true;
+        mainPad.castShadow = true;
+        mainFoundationGroup.add(mainPad);
+
+        // High-vis border trim
+        const borderGeo = new THREE.CylinderGeometry(padRadius + 1, padRadius + 1.5, 0.6, 8);
+        const matBorder = new THREE.MeshStandardMaterial({ 
+            color: 0x111111, roughness: 0.8, metalness: 0.8 
+        });
+        const border = new THREE.Mesh(borderGeo, matBorder);
+        border.position.y = 0.3;
+        border.rotation.y = Math.PI / 8;
+        mainFoundationGroup.add(border);
+
+        // Perimeter runway lights
+        for(let i = 0; i < 16; i++) {
+            const angle = (i / 16) * Math.PI * 2 + Math.PI/8;
+            const marker = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 1.5), new THREE.MeshBasicMaterial({color: 0x0088ff}));
+            marker.position.set(Math.cos(angle) * (padRadius + 0.5), 0.6, Math.sin(angle) * (padRadius + 0.5));
+            marker.rotation.y = -angle;
+            mainFoundationGroup.add(marker);
+            
+            if (i % 2 === 0) { // Add light to every other marker
+                const pLight = new THREE.PointLight(0x0088ff, 0.8, 12);
+                pLight.position.copy(marker.position);
+                pLight.position.y += 1;
+                mainFoundationGroup.add(pLight);
+            }
+        }
+        
+        baseGroup.add(mainFoundationGroup);
+
+        // --- COMMUNICATION TOWER ---
+        const commGroup = new THREE.Group();
+        commGroup.position.copy(posComm);
+
+        // Tower Foundation Pad
+        const commPad = new THREE.Mesh(new THREE.BoxGeometry(10, 0.6, 10), matDarkMetal);
+        commPad.position.y = 0.3; 
+        commPad.castShadow = true; commPad.receiveShadow = true;
+        commGroup.add(commPad);
+
+        // Main Truss/Mast
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.5, 20, 8), matCleanMetal);
+        mast.position.y = 10; 
+        mast.castShadow = true;
+        commGroup.add(mast);
+
+        // Dish Assembly Array
+        const dishGroup = new THREE.Group();
+        dishGroup.position.set(0, 20, 0);
+
+        // Main Parabolic Dish
+        const mainDish = new THREE.Mesh(
+            new THREE.SphereGeometry(4.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2.5),
+            matCleanMetal
+        );
+        mainDish.rotation.x = Math.PI / 2; // Point outward from the center
+        mainDish.castShadow = true;
+        dishGroup.add(mainDish);
+
+        // Receiver Antenna in the center of the dish
+        const receiver = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3), matDarkMetal);
+        receiver.position.set(0, 2, 0);
+        dishGroup.add(receiver);
+        
+        // Point the dish group towards the Earth model initially
+        dishGroup.lookAt(earthGroup.position);
+        commGroup.add(dishGroup);
+
+        // Aviation/Space Warning Beacon
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.4), matGlowRed);
+        beacon.position.set(0, 22, 0);
+        commGroup.add(beacon);
+        
+        const beaconLight = new THREE.PointLight(0xff0000, 1.5, 20);
+        beaconLight.position.set(0, 22, 0);
+        commGroup.add(beaconLight);
+
+        baseGroup.add(commGroup);
+
+        // Add to Label Targets
+        const commTarget = new THREE.Object3D(); 
+        commTarget.position.copy(posComm).add(new THREE.Vector3(0, 24, 0));
+        scene.add(commTarget); 
+        labelTargets['label-comm'] = commTarget;
+        // ---------------------------
+
+        const vikramPadGroup = new THREE.Group();
+        vikramPadGroup.position.copy(posVikram);
+        
+        const vikramPadHeight = 2.5; // Elevated base height
+
+        // Main Pad Platform
+        const padGeo = new THREE.CylinderGeometry(8, 9, vikramPadHeight, 8);
+        const matPad = new THREE.MeshStandardMaterial({ color: 0x444455, roughness: 0.9, metalness: 0.2 });
+        const mainPadVikram = new THREE.Mesh(padGeo, matPad);
+        mainPadVikram.position.y = vikramPadHeight / 2;
+        mainPadVikram.castShadow = true; mainPadVikram.receiveShadow = true;
+        vikramPadGroup.add(mainPadVikram);
+
+        // Blast Deflector Ring
+        const deflectorGeo = new THREE.TorusGeometry(8.5, 0.3, 16, 8);
+        const deflectorMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+        const deflector = new THREE.Mesh(deflectorGeo, deflectorMat);
+        deflector.rotation.x = Math.PI / 2;
+        deflector.position.y = vikramPadHeight;
+        deflector.castShadow = true;
+        vikramPadGroup.add(deflector);
+
+        // Landing Pad Beacon Lights
+        for(let i=0; i<8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            const lightMesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.5), matGlowRed);
+            lightMesh.position.set(Math.cos(angle) * 7.5, vikramPadHeight + 0.1, Math.sin(angle) * 7.5);
+            lightMesh.rotation.y = -angle;
+            vikramPadGroup.add(lightMesh);
+            
+            const pLight = new THREE.PointLight(0xff3300, 0.8, 5);
+            pLight.position.set(Math.cos(angle) * 7.5, vikramPadHeight + 0.5, Math.sin(angle) * 7.5);
+            vikramPadGroup.add(pLight);
+        }
+        baseGroup.add(vikramPadGroup);
+
+        const habGroup = new THREE.Group();
+        habGroup.position.copy(posHab);
+        
+        const shieldGeo = new THREE.SphereGeometry(12, 32, 16, 0, Math.PI*2, 0, Math.PI/2);
+        const shieldPos = shieldGeo.attributes.position;
+        for(let i=0; i<shieldPos.count; i++) {
+            const y = shieldPos.getY(i);
+            if(y > 1) {
+                shieldPos.setX(i, shieldPos.getX(i) + (Math.random()-0.5)*0.5);
+                shieldPos.setZ(i, shieldPos.getZ(i) + (Math.random()-0.5)*0.5);
+            }
+        }
+        shieldGeo.computeVertexNormals();
+        const habShield = new THREE.Mesh(shieldGeo, matRegolith);
+        habShield.castShadow = true; habShield.receiveShadow = true;
+        habGroup.add(habShield);
+
+        // UNIQUE DOME UPGRADE: High-tech Icosahedron lattice overlay
+        const latticeGeo = new THREE.IcosahedronGeometry(12.2, 3);
+        const matLattice = new THREE.MeshStandardMaterial({
+            color: 0x00aaff, wireframe: true, transparent: true, opacity: 0.25, emissive: 0x003366
+        });
+        const lattice = new THREE.Mesh(latticeGeo, matLattice);
+        habGroup.add(lattice);
+
+        // INDIAN FLAG ON TOP OF THE DOME
+        const domeFlagGroup = new THREE.Group();
+        domeFlagGroup.position.set(0, 11.2, 0); 
+        
+        const domePole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 7), matCleanMetal);
+        domePole.position.y = 3.5; domePole.castShadow = true;
+        domeFlagGroup.add(domePole);
+
+        const dFlagW = 2.4; const dFlagH = 1.6; const dStripeH = dFlagH / 3;
+        const fmSaffron = new THREE.MeshBasicMaterial({ color: 0xFF9933, side: THREE.DoubleSide });
+        const fmWhite = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide });
+        const fmGreen = new THREE.MeshBasicMaterial({ color: 0x138808, side: THREE.DoubleSide });
+        const fmBlue = new THREE.MeshBasicMaterial({ color: 0x000080, side: THREE.DoubleSide });
+
+        const dSaffron = new THREE.Mesh(new THREE.PlaneGeometry(dFlagW, dStripeH), fmSaffron);
+        dSaffron.position.set(dFlagW/2 + 0.1, 7 - dStripeH/2, 0);
+        domeFlagGroup.add(dSaffron);
+
+        const dWhite = new THREE.Mesh(new THREE.PlaneGeometry(dFlagW, dStripeH), fmWhite);
+        dWhite.position.set(dFlagW/2 + 0.1, 7 - dStripeH*1.5, 0);
+        domeFlagGroup.add(dWhite);
+
+        const dGreen = new THREE.Mesh(new THREE.PlaneGeometry(dFlagW, dStripeH), fmGreen);
+        dGreen.position.set(dFlagW/2 + 0.1, 7 - dStripeH*2.5, 0);
+        domeFlagGroup.add(dGreen);
+
+        // Ashoka Chakra for the Dome Flag
+        const dChakraOuter = new THREE.Mesh(new THREE.CylinderGeometry(dStripeH/2.2, dStripeH/2.2, 0.02, 24), fmBlue);
+        dChakraOuter.rotation.x = Math.PI / 2;
+        dChakraOuter.position.set(dFlagW/2 + 0.1, 7 - dStripeH*1.5, 0);
+        domeFlagGroup.add(dChakraOuter);
+        const dChakraInner = new THREE.Mesh(new THREE.CylinderGeometry(dStripeH/2.6, dStripeH/2.6, 0.03, 24), fmWhite);
+        dChakraInner.rotation.x = Math.PI / 2;
+        dChakraInner.position.set(dFlagW/2 + 0.1, 7 - dStripeH*1.5, 0);
+        domeFlagGroup.add(dChakraInner);
+        
+        domeFlagGroup.rotation.y = Math.PI / 4; 
+        habGroup.add(domeFlagGroup);
+
+        const habRing = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 13, 2, 32), matDarkMetal);
+        habRing.position.y = 1; habRing.castShadow = true;
+        habGroup.add(habRing);
+
+        // Airlock and Suitports
+        const airlockGroup = new THREE.Group();
+        airlockGroup.position.set(11, 0, 0);
+        
+        const airlockTunnel = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 5), matCleanMetal);
+        airlockTunnel.position.set(0, 2.5, 0);
+        airlockTunnel.castShadow = true; airlockTunnel.receiveShadow = true;
+        airlockGroup.add(airlockTunnel);
+
+        const airlockDoor = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), matDarkMetal);
+        airlockDoor.position.set(3.01, 2.5, 0);
+        airlockDoor.rotation.y = Math.PI/2;
+        airlockGroup.add(airlockDoor);
+
+        const suitMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.9 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, metalness: 1, roughness: 0.1 });
+        
+        for(let i of [-1.2, 1.2]) {
+            const suit = new THREE.Group();
+            suit.position.set(3.1, 2.5, i);
+            
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.8, 16), suitMat);
+            body.castShadow = true; suit.add(body);
+            
+            const plss = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.8), matDarkMetal);
+            plss.position.set(-0.4, 0.2, 0);
+            plss.castShadow = true; suit.add(plss);
+
+            const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), suitMat);
+            helmet.position.set(0, 1.2, 0);
+            suit.add(helmet);
+
+            const visor = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16, 0, Math.PI, 0, Math.PI/2.5), visorMat);
+            visor.position.set(0, 1.2, 0);
+            visor.rotation.y = -Math.PI/2;
+            visor.rotation.x = -Math.PI/8;
+            suit.add(visor);
+
+            airlockGroup.add(suit);
+        }
+        habGroup.add(airlockGroup);
+        baseGroup.add(habGroup);
+        
+        const habTarget = new THREE.Object3D(); habTarget.position.set(0, 14, 0);
+        scene.add(habTarget); labelTargets['label-hab'] = habTarget;
+
+        const bioGroup = new THREE.Group();
+        bioGroup.position.copy(posFood);
+        bioGroup.rotation.y = -Math.PI/6;
+
+        // MODULE BASE: Dedicated Sub-pad for Bio-Module
+        const bioPad = new THREE.Mesh(new THREE.BoxGeometry(24, 0.6, 16), matDarkMetal);
+        bioPad.position.y = 0.3; bioPad.castShadow = true; bioPad.receiveShadow = true;
+        bioGroup.add(bioPad);
+
+        const bioGeo = new THREE.CylinderGeometry(6, 6, 20, 32, 1, false, 0, Math.PI);
+        const bioShell = new THREE.Mesh(bioGeo, matInsulation);
+        bioShell.rotation.z = Math.PI/2; 
+        bioShell.position.y = 0;
+        bioShell.castShadow = true; bioShell.receiveShadow = true;
+        bioGroup.add(bioShell);
+
+        const bioFloor = new THREE.Mesh(new THREE.BoxGeometry(20, 1, 12), matDarkMetal);
+        bioFloor.position.y = 0.5;
+        bioGroup.add(bioFloor);
+
+        for(let i of [-6, 0, 6]) {
+            const hvac = new THREE.Mesh(new THREE.BoxGeometry(2, 3, 2), matCleanMetal);
+            hvac.position.set(i, 1.5, 6.5);
+            hvac.castShadow = true;
+            bioGroup.add(hvac);
+            
+            const ventGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), matGlowPurple);
+            ventGlow.position.set(i, 2, 7.51);
+            bioGroup.add(ventGlow);
+            
+            const ledLight = new THREE.PointLight(0xff00ff, 1.5, 8);
+            ledLight.position.set(i, 2, 8);
+            bioGroup.add(ledLight);
+        }
+
+        baseGroup.add(bioGroup);
+        const foodTarget = new THREE.Object3D(); foodTarget.position.copy(posFood).add(new THREE.Vector3(0,8,0));
+        scene.add(foodTarget); labelTargets['label-food-oxy'] = foodTarget;
+
+        const radGroup = new THREE.Group();
+        radGroup.position.copy(posRadiators);
+        radGroup.rotation.y = Math.PI / 4; 
+
+        // MODULE BASE: Dedicated Sub-pad for Radiators
+        const radPad = new THREE.Mesh(new THREE.BoxGeometry(28, 0.6, 12), matMainPad);
+        radPad.position.y = 0.3; radPad.receiveShadow = true; radPad.castShadow = true;
+        radGroup.add(radPad);
+
+        const radPanelGeo = new THREE.BoxGeometry(0.4, 18, 6);
+        const radBaseGeo = new THREE.BoxGeometry(2, 2, 8);
+        const pipeGeo = new THREE.CylinderGeometry(0.3, 0.3, 4);
+
+        for(let i=0; i<4; i++) {
+            const xOffset = (i - 1.5) * 6;
+            
+            const rBase = new THREE.Mesh(radBaseGeo, matDarkMetal);
+            rBase.position.set(xOffset, 1, 0);
+            rBase.castShadow = true; radGroup.add(rBase);
+            
+            const rPanel = new THREE.Mesh(radPanelGeo, matThermalRadiator);
+            rPanel.position.set(xOffset, 10, 0);
+            rPanel.castShadow = true; rPanel.receiveShadow = true;
+            radGroup.add(rPanel);
+
+            const inlet = new THREE.Mesh(pipeGeo, matGlowRed);
+            inlet.position.set(xOffset - 0.5, 1, 0);
+            inlet.rotation.z = Math.PI/2;
+            radGroup.add(inlet);
+            
+            const heatGlow = new THREE.PointLight(0xff2200, 0.8, 15);
+            heatGlow.position.set(xOffset, 5, 0);
+            radGroup.add(heatGlow);
+        }
+        
+        baseGroup.add(radGroup);
+        const radTarget = new THREE.Object3D(); radTarget.position.copy(posRadiators).add(new THREE.Vector3(0,21,0));
+        scene.add(radTarget); labelTargets['label-radiator'] = radTarget;
+
+        const isruGroup = new THREE.Group();
+        isruGroup.position.copy(posWater);
+        
+        // MODULE BASE: Dedicated Circular Sub-pad for ISRU Plant
+        const isruPad = new THREE.Mesh(new THREE.CylinderGeometry(12, 13, 0.6, 16), matMainPad);
+        isruPad.position.y = 0.3; isruPad.receiveShadow = true; isruPad.castShadow = true;
+        isruGroup.add(isruPad);
+
+        const kilnGeo = new THREE.CylinderGeometry(4, 4, 12, 16);
+        const kiln = new THREE.Mesh(kilnGeo, matDarkMetal);
+        kiln.rotation.z = Math.PI/2;
+        kiln.position.set(0, 4, 0);
+        kiln.castShadow = true; isruGroup.add(kiln);
+
+        for(let x of [-3, 0, 3]) {
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 1, 16), matGlowRed);
+            band.rotation.z = Math.PI/2;
+            band.position.set(x, 4, 0);
+            isruGroup.add(band);
+        }
+
+        const hopperGeo = new THREE.CylinderGeometry(5, 2, 6, 4);
+        hopperGeo.rotateY(Math.PI/4);
+        const hopper = new THREE.Mesh(hopperGeo, matCleanMetal);
+        hopper.position.set(0, 11, 0);
+        hopper.castShadow = true; isruGroup.add(hopper);
+
+        for(let z of [-5, 5]) {
+            const tank = new THREE.Mesh(new THREE.SphereGeometry(3, 32, 32), matCleanMetal);
+            tank.position.set(6, 3, z);
+            tank.castShadow = true; isruGroup.add(tank);
+        }
+
+        const dropRamp = new THREE.Mesh(new THREE.BoxGeometry(10, 0.5, 12), matDarkMetal);
+        dropRamp.position.set(0, 0.25, 12);
+        dropRamp.rotation.x = -0.1;
+        isruGroup.add(dropRamp);
+        
+        baseGroup.add(isruGroup);
+        const waterTarget = new THREE.Object3D(); waterTarget.position.copy(posWater).add(new THREE.Vector3(0,16,0));
+        scene.add(waterTarget); labelTargets['label-water'] = waterTarget;
+
+        const solarGroup = new THREE.Group();
+        solarGroup.position.copy(posEnergy);
+        
+        // MODULE BASE: Dedicated Grid Base for Solar Arrays
+        const solarPad = new THREE.Mesh(new THREE.BoxGeometry(22, 0.6, 32), matDarkMetal);
+        solarPad.position.set(0, 0.3, 0); solarPad.receiveShadow = true; solarPad.castShadow = true;
+        solarGroup.add(solarPad);
+
+        const panelGeo = new THREE.BoxGeometry(4, 0.1, 6);
+        const frameGeo = new THREE.CylinderGeometry(0.2, 0.2, 4, 8);
+        for(let x=0; x<3; x++) {
+            for(let z=0; z<4; z++) {
+                const pGroup = new THREE.Group();
+                pGroup.position.set(x*6 - 6, 0, z*7 - 10.5);
+                const pole = new THREE.Mesh(frameGeo, matDarkMetal);
+                pole.position.y = 2; pGroup.add(pole);
+                const panel = new THREE.Mesh(panelGeo, matSolar);
+                panel.position.y = 4; panel.rotation.x = -Math.PI / 6; panel.castShadow = true;
+                pGroup.add(panel);
+                solarGroup.add(pGroup);
+            }
+        }
+        baseGroup.add(solarGroup);
+        const energyTarget = new THREE.Object3D(); energyTarget.position.copy(posEnergy).add(new THREE.Vector3(0,7,0));
+        scene.add(energyTarget); labelTargets['label-energy'] = energyTarget;
+
+        const landerGroup = new THREE.Group();
+        landerGroup.position.copy(posVikram);
+        landerGroup.position.y = 6.0; // Hover slightly to accommodate legs and new elevated pad height
+
+        // Bottom Tier (Propulsion & ISRU)
+        const bottomChassis = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4, 3, 8), matGoldMLI);
+        bottomChassis.castShadow = true; bottomChassis.receiveShadow = true;
+        landerGroup.add(bottomChassis);
+        for(let x of [-1, 1]) {
+            for(let z of [-1, 1]) {
+                const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 1, 16), matDarkMetal);
+                engine.position.set(x * 2, -1.8, z * 2);
+                landerGroup.add(engine);
+            }
+        }
+
+        // Bio-Core (Middle Tier)
+        const bioCore = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, 2.5, 16), matBioGlow);
+        bioCore.position.y = 2.75;
+        landerGroup.add(bioCore);
+        const bioLight = new THREE.PointLight(0xcc00ff, 1.5, 15);
+        bioLight.position.set(0, 2.75, 0);
+        landerGroup.add(bioLight);
+
+        // Top Tier (Avionics)
+        const topChassis = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.2, 2, 8), matGoldMLI);
+        topChassis.position.y = 5;
+        topChassis.castShadow = true; topChassis.receiveShadow = true;
+        landerGroup.add(topChassis);
+
+        const legGroup = new THREE.Group();
+        for(let i=0; i<4; i++) {
+            const singleLeg = new THREE.Group();
+            const angle = (i / 4) * Math.PI * 2 + Math.PI/4;
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6), matDarkMetal);
+            strut.position.set(0, -2, 3); strut.rotation.x = -Math.PI / 6; strut.castShadow = true;
+            singleLeg.add(strut);
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.8, 0.3, 16), matGoldMLI);
+            pad.position.set(0, -4.6, 4.5); pad.castShadow = true; pad.receiveShadow = true;
+            singleLeg.add(pad);
+            singleLeg.rotation.y = angle;
+            legGroup.add(singleLeg);
+        }
+        landerGroup.add(legGroup);
+
+        // Vikram Solar Arrays & Antennas
+        const antennaGroup = new THREE.Group();
+        antennaGroup.position.set(0, 6, 0);
+        const dish = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2.5), matCleanMetal);
+        dish.rotation.x = Math.PI / 4; dish.castShadow = true; antennaGroup.add(dish);
+        landerGroup.add(antennaGroup);
+
+        const vikramSolarGroup = new THREE.Group();
+        vikramSolarGroup.position.set(0, 6, 0);
+        for(let i of [-1, 1]) {
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(0.2, 6, 3), matSolarVikram);
+            panel.position.set(i * 3, 3, 0); panel.castShadow = true;
+            vikramSolarGroup.add(panel);
+        }
+        landerGroup.add(vikramSolarGroup);
+        baseGroup.add(landerGroup);
+
+        const flagGroup = new THREE.Group();
+        flagGroup.position.set(posVikram.x + 6, 2.5, posVikram.z + 5); 
+        flagGroup.rotation.y = -Math.PI / 6;
+        
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 8), matCleanMetal);
+        pole.position.y = 4; pole.castShadow = true;
+        flagGroup.add(pole);
+
+        const flagWidth = 3;
+        const flagHeight = 2;
+        const stripeHeight = flagHeight / 3;
+        
+        const matSaffron = new THREE.MeshBasicMaterial({ color: 0xFF9933, side: THREE.DoubleSide });
+        const matWhite = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide });
+        const matGreen = new THREE.MeshBasicMaterial({ color: 0x138808, side: THREE.DoubleSide });
+        const matBlue = new THREE.MeshBasicMaterial({ color: 0x000080, side: THREE.DoubleSide });
+
+        const saffron = new THREE.Mesh(new THREE.PlaneGeometry(flagWidth, stripeHeight), matSaffron);
+        saffron.position.set(flagWidth/2 + 0.1, 8 - stripeHeight/2, 0);
+        flagGroup.add(saffron);
+
+        const white = new THREE.Mesh(new THREE.PlaneGeometry(flagWidth, stripeHeight), matWhite);
+        white.position.set(flagWidth/2 + 0.1, 8 - stripeHeight*1.5, 0);
+        flagGroup.add(white);
+
+        const green = new THREE.Mesh(new THREE.PlaneGeometry(flagWidth, stripeHeight), matGreen);
+        green.position.set(flagWidth/2 + 0.1, 8 - stripeHeight*2.5, 0);
+        flagGroup.add(green);
+
+        // Ashoka Chakra
+        const chakraOuter = new THREE.Mesh(new THREE.CylinderGeometry(stripeHeight/2.2, stripeHeight/2.2, 0.02, 24), matBlue);
+        chakraOuter.rotation.x = Math.PI / 2;
+        chakraOuter.position.set(flagWidth/2 + 0.1, 8 - stripeHeight*1.5, 0);
+        flagGroup.add(chakraOuter);
+        
+        const chakraInner = new THREE.Mesh(new THREE.CylinderGeometry(stripeHeight/2.6, stripeHeight/2.6, 0.03, 24), matWhite);
+        chakraInner.rotation.x = Math.PI / 2;
+        chakraInner.position.set(flagWidth/2 + 0.1, 8 - stripeHeight*1.5, 0);
+        flagGroup.add(chakraInner);
+        
+        const centerDot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 16), matBlue);
+        centerDot.rotation.x = Math.PI / 2;
+        centerDot.position.set(flagWidth/2 + 0.1, 8 - stripeHeight*1.5, 0);
+        flagGroup.add(centerDot);
+
+        baseGroup.add(flagGroup);
+
+        const vikramTarget = new THREE.Object3D(); 
+        vikramTarget.position.copy(posVikram).add(new THREE.Vector3(0,16,0));
+        scene.add(vikramTarget); 
+        labelTargets['label-vikram'] = vikramTarget;
+
+        scene.add(baseGroup);
+
+        const roverGroup = new THREE.Group();
+        const matRoverBody = new THREE.MeshStandardMaterial({ color: 0xdd6600, roughness: 0.5, metalness: 0.3 });
+        const matRoverWheel = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1.0 });
+
+        const rBody = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 8), matRoverBody);
+        rBody.position.y = 3; rBody.castShadow = true;
+        roverGroup.add(rBody);
+
+        const ovenGeo = new THREE.BoxGeometry(4.8, 1, 4);
+        const ovenMat = matGlowRed.clone(); 
+        const rOven = new THREE.Mesh(ovenGeo, ovenMat);
+        rOven.position.set(0, 1.5, -1);
+        roverGroup.add(rOven);
+        const ovenLight = new THREE.PointLight(0xff3300, 0, 10); 
+        ovenLight.position.set(0, 1.5, -1);
+        roverGroup.add(ovenLight);
+        
+        const scoopGroup = new THREE.Group();
+        scoopGroup.position.set(0, 2.5, 4.5);
+        
+        const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3, 0.5), matDarkMetal);
+        arm1.position.set(-2, -1, 1); arm1.rotation.x = -Math.PI/4; scoopGroup.add(arm1);
+        const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3, 0.5), matDarkMetal);
+        arm2.position.set(2, -1, 1); arm2.rotation.x = -Math.PI/4; scoopGroup.add(arm2);
+        
+        const bucketGeo = new THREE.CylinderGeometry(1.5, 1.5, 5, 16, 1, false, 0, Math.PI);
+        const bucket = new THREE.Mesh(bucketGeo, matRoverBody);
+        bucket.rotation.z = Math.PI/2;
+        bucket.rotation.x = -Math.PI/2;
+        bucket.position.set(0, -2, 2.5);
+        bucket.castShadow = true;
+        scoopGroup.add(bucket);
+        
+        roverGroup.add(scoopGroup);
+
+        const wheelGeo = new THREE.CylinderGeometry(1.4, 1.4, 1.2, 24);
+        wheelGeo.rotateZ(Math.PI/2);
+        const wheelPositions = [
+            [-3, 1.4, 3], [3, 1.4, 3],
+            [-3, 1.4, 0], [3, 1.4, 0],
+            [-3, 1.4, -3], [3, 1.4, -3]
+        ];
+        const wheels = [];
+        wheelPositions.forEach(p => {
+            const strut = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 0.3), matDarkMetal);
+            strut.position.set(p[0] > 0 ? p[0]-0.75 : p[0]+0.75, p[1], p[2]);
+            roverGroup.add(strut);
+
+            const w = new THREE.Mesh(wheelGeo, matRoverWheel);
+            w.position.set(p[0], p[1], p[2]);
+            w.castShadow = true;
+            wheels.push(w);
+            roverGroup.add(w);
+        });
+
+        scene.add(roverGroup);
+        const roverTarget = new THREE.Object3D(); roverTarget.position.set(0, 7, 0);
+        roverGroup.add(roverTarget); labelTargets['label-rover'] = roverTarget;
+
+        const matFlowH2O = new THREE.MeshBasicMaterial({ color: 0x00aaff });
+        const matFlowBio = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+        const matFlowPower = new THREE.MeshBasicMaterial({ color: 0xffb700 });
+        const matFlowHeat = new THREE.MeshBasicMaterial({ color: 0xff3333 });
+
+        function createRuggedPipeline(startPos, endPos, flowMat, isPower=false) {
+            const distance = startPos.distanceTo(endPos);
+            const center = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+            center.y = isPower ? 0.6 : 1.0; 
+
+            const group = new THREE.Group();
+            
+            const radius = isPower ? 0.3 : 0.8;
+            const casingGeo = new THREE.CylinderGeometry(radius, radius, distance, 8);
+            casingGeo.rotateX(Math.PI / 2);
+            const casing = new THREE.Mesh(casingGeo, matDarkMetal);
+            casing.castShadow = true; group.add(casing);
+
+            const stripGeo = new THREE.BoxGeometry(radius*1.2, radius*1.2, distance + 0.1);
+            const strip = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: flowMat.color, transparent: true, opacity: 0.4 }));
+            group.add(strip);
+
+            group.position.copy(center);
+            group.lookAt(endPos);
+            scene.add(group);
+
+            const p1 = new THREE.Vector3(startPos.x, center.y, startPos.z);
+            const p2 = new THREE.Vector3(endPos.x, center.y, endPos.z);
+
+            return { curve: new THREE.LineCurve3(p1, p2), material: flowMat, scale: radius * 1.5 };
+        }
+
+        const flowPaths = [
+            createRuggedPipeline(posWater, posHab, matFlowH2O),      
+            createRuggedPipeline(posHab, posFood, matFlowH2O),       
+            createRuggedPipeline(posFood, posHab, matFlowBio),       
+            createRuggedPipeline(posEnergy, posHab, matFlowPower, true), 
+            createRuggedPipeline(posEnergy, posWater, matFlowPower, true), 
+            createRuggedPipeline(posHab, posRadiators, matFlowHeat), 
+            createRuggedPipeline(posWater, posRadiators, matFlowHeat) 
+        ];
+
+        const activePulses = [];
+        const pulseGeo = new THREE.SphereGeometry(1, 12, 12);
+
+        function spawnPulse() {
+            const pathData = flowPaths[Math.floor(Math.random() * flowPaths.length)];
+            const pulse = new THREE.Mesh(pulseGeo, pathData.material);
+            pulse.scale.set(pathData.scale, pathData.scale, pathData.scale);
+            scene.add(pulse);
+            
+            activePulses.push({
+                mesh: pulse, curve: pathData.curve, progress: 0, speed: 0.3 + Math.random() * 0.2
+            });
+        }
+        setInterval(spawnPulse, 600);
+
+        let roverState = 'TO_DIG'; 
+        const digSite = new THREE.Vector3(miningCrater.x, 0, miningCrater.z);
+        const dropSite = posWater.clone().add(new THREE.Vector3(0,0,16)); 
+        dropSite.y = 0.4; // Align destination with the new elevated pad
+        let roverWaitTimer = 0;
+        const roverSpeed = 7;
+        const roverStatusEl = document.getElementById('rover-status');
+
+        function updateLabels() {
+            const widthHalf = window.innerWidth / 2;
+            const heightHalf = window.innerHeight / 2;
+
+            for (const [id, targetObj] of Object.entries(labelTargets)) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                
+                const pos = new THREE.Vector3();
+                targetObj.getWorldPosition(pos);
+                pos.project(camera);
+
+                if (pos.z > 1) { el.style.opacity = 0; continue; }
+
+                const x = (pos.x * widthHalf) + widthHalf;
+                const y = -(pos.y * heightHalf) + heightHalf;
+
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = 1;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.1); 
+            const now = Date.now() * 0.001;
+            
+            if (typeof vikramSolarGroup !== 'undefined') {
+                // Tracking solar arrays
+                vikramSolarGroup.rotation.y = Math.sin(now * 0.1) * 0.5;
+                // Radar sweep
+                antennaGroup.rotation.y += 0.5 * dt;
+                // Biological LED pulsing
+                bioCore.material.emissiveIntensity = 0.7 + Math.sin(now * 2) * 0.2;
+                bioLight.intensity = 1.2 + Math.sin(now * 2) * 0.3;
+
+                // --- ADDED COMM TOWER ANIMATIONS ---
+                if (typeof dishGroup !== 'undefined') {
+                    // Lock the dish onto Earth's current orbit position
+                    dishGroup.lookAt(earthGroup.position);
+                    
+                    // Flash the warning beacon every second (using sine wave mapping)
+                    const beaconIntensity = Math.sin(Date.now() * 0.005) > 0 ? 1.5 : 0;
+                    beacon.material.color.setHex(beaconIntensity > 0 ? 0xff0000 : 0x220000);
+                    beaconLight.intensity = beaconIntensity;
+                }
+                // -----------------------------------
+            }
+
+            earthGroup.rotation.y += dt * 0.02; 
+            
+            for(let i = activePulses.length - 1; i >= 0; i--) {
+                const p = activePulses[i];
+                p.progress += p.speed * dt;
+                if(p.progress >= 1.0) {
+                    scene.remove(p.mesh);
+                    activePulses.splice(i, 1);
+                } else {
+                    const point = p.curve.getPoint(p.progress);
+                    p.mesh.position.copy(point);
+                }
+            }
+
+            // Rover AI State Machine Execution
+            const currentPos = roverGroup.position;
+            
+            if(roverState === 'TO_DIG') {
+                roverStatusEl.innerText = 'TRANSIT TO CRATER';
+                roverStatusEl.style.color = '#ffb700';
+                ovenLight.intensity = 0;
+                ovenMat.color.setHex(0x331100);
+                
+                const dir = new THREE.Vector3().subVectors(digSite, currentPos);
+                dir.y = 0;
+                if(dir.length() < 1.0) {
+                    roverState = 'SCOOPING';
+                    roverWaitTimer = 2.0; 
+                } else {
+                    dir.normalize();
+                    roverGroup.position.addScaledVector(dir, roverSpeed * dt);
+                    roverGroup.rotation.y = THREE.MathUtils.lerp(roverGroup.rotation.y, Math.atan2(dir.x, dir.z), 0.1);
+                    wheels.forEach(w => w.rotation.x += roverSpeed * dt);
+                }
+            } 
+            else if (roverState === 'SCOOPING') {
+                roverStatusEl.innerText = 'EXCAVATING REGOLITH';
+                roverStatusEl.style.color = '#ff8800';
+                
+                roverWaitTimer -= dt;
+                if(scoopGroup.rotation.x < Math.PI/4) scoopGroup.rotation.x += dt;
+                
+                if(roverWaitTimer <= 0) {
+                    roverState = 'BAKING';
+                    roverWaitTimer = 4.0;
+                }
+            }
+            else if (roverState === 'BAKING') {
+                roverStatusEl.innerText = 'MICROWAVE EXTRACTION';
+                roverStatusEl.style.color = '#ff3333';
+                
+                roverWaitTimer -= dt;
+                if(scoopGroup.rotation.x > 0) scoopGroup.rotation.x -= dt;
+                
+                ovenLight.intensity = (Math.sin(now * 5) * 0.5 + 0.5) * 2;
+                ovenMat.color.setHex(0xff3300);
+
+                if(roverWaitTimer <= 0) {
+                    roverState = 'TO_DROP';
+                }
+            }
+            else if (roverState === 'TO_DROP') {
+                roverStatusEl.innerText = 'TRANSPORTING VOLATILES';
+                roverStatusEl.style.color = '#00aaff';
+                
+                ovenLight.intensity = 1.0;
+
+                const dir = new THREE.Vector3().subVectors(dropSite, currentPos);
+                dir.y = 0;
+                if(dir.length() < 1.0) {
+                    roverState = 'OFFLOADING';
+                    roverWaitTimer = 3.0; 
+                    roverGroup.position.copy(dropSite);
+                    roverGroup.rotation.y = Math.PI; 
+                } else {
+                    dir.normalize();
+                    roverGroup.position.addScaledVector(dir, roverSpeed * dt);
+                    roverGroup.rotation.y = THREE.MathUtils.lerp(roverGroup.rotation.y, Math.atan2(dir.x, dir.z), 0.1);
+                    wheels.forEach(w => w.rotation.x += roverSpeed * dt);
+                }
+            }
+            else if (roverState === 'OFFLOADING') {
+                roverStatusEl.innerText = 'OFFLOADING INTO HOPPER';
+                roverStatusEl.style.color = '#00ff88';
+
+                roverWaitTimer -= dt;
+                if(scoopGroup.rotation.x > -Math.PI/4) scoopGroup.rotation.x -= dt;
+                
+                ovenLight.intensity = Math.max(0, ovenLight.intensity - dt);
+                
+                if(roverWaitTimer <= 0) {
+                    scoopGroup.rotation.x = 0;
+                    roverState = 'TO_DIG';
+                }
+            }
+
+            const distFromCenter = Math.sqrt(currentPos.x**2 + currentPos.z**2);
+            if(distFromCenter > 55) {
+                let elev = Math.sin(currentPos.x * 0.02) * Math.cos(currentPos.z * 0.02) * 3.0;
+                elev += Math.sin(currentPos.x * 0.08) * Math.cos(currentPos.z * 0.08) * 1.0;
+                roverGroup.position.y = THREE.MathUtils.lerp(roverGroup.position.y, elev, 0.1);
+            } else if (distFromCenter < 43) { // Rover is on the main foundation pad
+                roverGroup.position.y = THREE.MathUtils.lerp(roverGroup.position.y, 0.4, 0.1);
+            } else { // Transition area between raw terrain and pad
+                roverGroup.position.y = THREE.MathUtils.lerp(roverGroup.position.y, 0, 0.1);
+            }
+
+            controls.update();
+            updateLabels();
+            renderer.render(scene, camera);
+        }
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start Simulation
+        animate();
+    </script>
+</body>
+</html>
